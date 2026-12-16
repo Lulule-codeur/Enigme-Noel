@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ton cadeau de Noël</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root { --nuit:#132a4a; --neige:#f5f8ff; --rouge:#c8243f; --rouge2:#9e1830; --or:#f2c14e; }
+* { box-sizing:border-box; margin:0; }
+body { min-height:100vh; background:radial-gradient(circle at 50% 0,#24497a,var(--nuit) 70%); color:var(--neige);
+  font-family:Fraunces,Georgia,serif; text-align:center; display:grid; place-items:center; padding:24px; overflow-x:hidden; }
+main { width:100%; max-width:460px; position:relative; z-index:1; }
+h1 { font-size:2rem; margin-bottom:16px; }
+p { font-size:1.15rem; line-height:1.6; }
+.cadeau { width:150px; height:140px; margin:36px auto 28px; position:relative; }
+.boite, .couvercle { position:absolute; background:var(--rouge); }
+.boite { bottom:0; left:10px; width:130px; height:100px; border-radius:0 0 10px 10px; }
+.couvercle { top:14px; left:0; width:150px; height:32px; border-radius:6px; background:var(--rouge2); z-index:1; transition:transform .8s cubic-bezier(.3,1.6,.5,1); }
+.boite::after, .couvercle::after { content:""; position:absolute; left:50%; width:22px; height:100%; margin-left:-11px; background:var(--or); }
+.couvercle::before { content:""; position:absolute; bottom:100%; left:47px; width:20px; height:12px; border:9px solid var(--or); border-radius:50%; box-shadow:18px 0 0 -9px var(--or); }
+.ouvert .couvercle { transform:translate(30px,-60px) rotate(25deg); }
+.secoue { animation:secoue .5s; }
+@keyframes secoue { 20%,60% { transform:translateX(-12px) rotate(-4deg); } 40%,80% { transform:translateX(12px) rotate(4deg); } }
+form { margin-top:24px; display:flex; flex-direction:column; gap:12px; }
+input, button { font:inherit; font-size:1.2rem; padding:14px; border-radius:10px; border:2px solid transparent; }
+input { text-align:center; letter-spacing:.2em; background:var(--neige); color:var(--nuit); }
+button { background:var(--or); color:var(--nuit); font-weight:700; cursor:pointer; }
+input:focus-visible, button:focus-visible { outline:3px solid var(--or); outline-offset:3px; }
+#message { min-height:1.6em; margin-top:14px; color:var(--or); }
+#enigme { white-space:pre-line; text-align:left; font-size:1.05rem; }
+[hidden] { display:none !important; }
+.flocon { position:fixed; top:-20px; pointer-events:none; animation:tombe linear forwards; }
+@keyframes tombe { to { transform:translateY(105vh) rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .secoue,.flocon { animation:none; } .flocon { display:none; } .couvercle { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="jeu">
+    <h1>Le complot de Lulu le Malicieux</h1>
+    <p id="enigme"></p>
+    <div class="cadeau" id="cadeau"><div class="couvercle"></div><div class="boite"></div></div>
+    <form id="formulaire">
+      <input id="code" aria-label="Code secret" placeholder="Ton code" autocomplete="off" required>
+      <button>Ouvrir le cadeau</button>
+    </form>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section id="bravo" hidden>
+    <h1>Félicitations !</h1>
+    <p>Tu as résolu l’énigme.<br>Tu peux ouvrir ton cadeau.<br><br>Joyeux Noël 🎄</p>
+  </section>
+</main>
+
+<script>
+// ===== À PERSONNALISER =====
+const ENIGME = `Rancunier depuis sa précédente défaite, Lulu le Malicieux n'avait pas dit son dernier mot...
+Grâce à quelques contacts bien placés au Pôle Nord, il réussit à infiltrer clandestinement l'usine du Père Noël. Son objectif ? Piéger un cadeau. Et pas n'importe lequel : celui destiné à une danseuse prometteuse !
+
+Pour s'assurer que cette dernière ne puisse pas l'ouvrir facilement, il y installa un mystérieux cadenas à code.
+
+Tout semblait perdu... Mais c'était sans compter sur la magie de Noël !
+
+Dans sa précipitation, Lulu laissa derrière lui quelques notes. Un indice précieux pour celle qui saurait les déchiffrer :
+
+Mon premier est le numéro qui te suit depuis ta naissance. Celui qui se retrouve dans plusieurs chapitres de ta vie, comme un petit porte-bonheur.
+
+Mon deuxième est un nombre qui unit deux dates importantes. Deux moments qui, chacun à leur manière, ont marqué notre histoire.
+
+Lulu pensait avoir tout prévu...
+Mais a-t-il vraiment réussi à cacher son secret ?
+
+À toi de jouer ! 🎁`;
+const CODE = "1325";
+const ERREURS = [
+  "Raté ! Les lutins rigolent. Réessaie.",
+  "Toujours pas… Relis bien l’énigme.",
+  "Le Père Noël hésite à reprendre le cadeau 🎅"
+];
+// ===========================
+
+const $ = id => document.getElementById(id);
+const net = t => t.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s]/g, "");
+let essais = 0;
+$("enigme").textContent = ENIGME;
+
+function neige(nombre) {
+  for (let i = 0; i < nombre; i++) {
+    const f = document.createElement("span");
+    f.className = "flocon";
+    f.textContent = ["❄","✦","•"][i % 3];
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = 10 + Math.random() * 18 + "px";
+    f.style.animationDuration = 3 + Math.random() * 4 + "s";
+    f.style.animationDelay = Math.random() * 2 + "s";
+    f.onanimationend = () => f.remove();
+    document.body.appendChild(f);
+  }
+}
+
+$("formulaire").addEventListener("submit", e => {
+  e.preventDefault();
+  if (net($("code").value) === net(CODE)) {
+    $("cadeau").classList.add("ouvert");
+    $("formulaire").hidden = true;
+    $("message").textContent = "C’est le bon code !";
+    neige(120);
+    setTimeout(() => { $("jeu").hidden = true; $("bravo").hidden = false; neige(60); }, 2200);
+  } else {
+    const c = $("cadeau");
+    c.classList.remove("secoue");
+    void c.offsetWidth; // relance l’animation
+    c.classList.add("secoue");
+    $("message").textContent = ERREURS[essais++ % ERREURS.length];
+    $("code").select();
+  }
+});
+neige(25);
+</script>
+</body>
+</html>
